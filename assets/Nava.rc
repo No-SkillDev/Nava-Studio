@@ -1,0 +1,27 @@
+1 ICON "Nava.ico"
+1 VERSIONINFO
+FILEVERSION 0,7,0,0
+PRODUCTVERSION 0,7,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904b0"
+  BEGIN
+   VALUE "FileDescription", "Nava Studio"
+   VALUE "FileVersion", "0.7.0"
+   VALUE "InternalName", "Nava"
+   VALUE "OriginalFilename", "Nava.exe"
+   VALUE "ProductName", "Nava Studio"
+   VALUE "ProductVersion", "0.7.0"
+   VALUE "Comments", "Nava Engine 1 / libobs 33.0.3"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
