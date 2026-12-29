@@ -1,44 +1,62 @@
+<div align="center">
+
 # Nava Studio
 
-**Record a screen, window or game and stream it live on Windows x64.** Nava combines a native Rust desktop app with Nava Engine 3.1, built on a modified libobs 33.0.3. No separate OBS installation is required.
+**Screen recording and live streaming for Windows**
 
-[**Download 0.7.0 · Pre-release**](https://github.com/No-SkillDev/Nava-Studio/releases/tag/v0.7.0) · [Build guide](BUILD.md) · [Test results](REPORT.md) · [License](LICENSE)
+Capture a game, a window or a display. Record locally, go live, or do both with one encoder.
 
-## Get started
+[**Get Nava Studio 0.7.0 →**](https://github.com/No-SkillDev/Nava-Studio/releases/tag/v0.7.0)　·　[Build from source](BUILD.md)　·　[Test results](REPORT.md)　·　[Report a bug](https://github.com/No-SkillDev/Nava-Studio/issues)
 
-| Download | How to use it |
+</div>
+
+---
+
+| Platform | Release | Desktop app | Media engine | License |
+| --- | --- | --- | --- | --- |
+| Windows 10/11 x64 | [0.7.0 · Pre-release](https://github.com/No-SkillDev/Nava-Studio/releases/tag/v0.7.0) | Rust + Win32 | Nava Engine 3.1 | [GPL-2.0-or-later](LICENSE) |
+
+## Start your first recording
+
+1. **Open Nava Studio 0.7** from the Windows Start menu. No separate OBS installation is required.
+2. **Choose a source.** Select the display, window or game you want to share. Check the preview for private content.
+3. **Check audio.** Desktop audio starts enabled. The microphone starts muted.
+4. **Select Record.** Save a short clip and play it back before a longer session.
+
+To stream, choose **Go live** and enter your server URL and stream key separately. Prefer RTMPS. Keep the key private.
+
+## What you can do
+
+| Feature | How it works |
 | --- | --- |
-| [Windows installer](https://github.com/No-SkillDev/Nava-Studio/releases/download/v0.7.0/Nava-0.7-Setup.exe) | Close any running copies, install, then open **Nava Studio 0.7** from Start. Older desktop shortcuts may still point to 0.6. |
-| [Portable ZIP](https://github.com/No-SkillDev/Nava-Studio/releases/download/v0.7.0/Nava-0.7.zip) | Extract the entire archive into a new folder. Start `Nava.exe` there. |
-| [Complete source package](https://github.com/No-SkillDev/Nava-Studio/releases/download/v0.7.0/Nava-0.7-Sources.zip) | Use this archive to rebuild the release. It includes the engine changes, dependency sources and build scripts. |
-| [SHA-256 checksums](https://github.com/No-SkillDev/Nava-Studio/releases/download/v0.7.0/Nava-0.7-SHA256.txt) | Compare the file you downloaded with the corresponding line using `Get-FileHash` in PowerShell. |
+| **Record while streaming** | Share one H.264 encoder when both outputs use the same settings. Choose separate encoding for independent recording quality. |
+| **Capture games** | If Game Capture stalls, Nava can switch to the matching game window. Check the preview again because overlays may become visible. |
+| **Choose an encoder** | Use NVIDIA NVENC for hardware encoding or x264 on the CPU. |
+| **Set the output frame rate** | The preview refreshes at up to 60 fps. Recording and streaming can run at higher frame rates. |
 
-This is an **unsigned testing build** for 64-bit Windows 10 (build 19041 or newer) and Windows 11. Back up `%LOCALAPPDATA%\NavaStudio07\settings.json` before upgrading from 0.7 RC1. Portable and installed copies share these preferences.
+> [!NOTE]
+> Version 0.7.0 is an unsigned pre-release. The [release page](https://github.com/No-SkillDev/Nava-Studio/releases/tag/v0.7.0) has the installer, portable build, complete source package and checksums.
 
-1. Pick a display, window or game. Make sure the preview shows only what you want to share.
-2. Check your audio and output folder. Desktop audio starts enabled and the microphone starts muted.
-3. Use **Record** for a short local test. Play it back before streaming.
-4. To stream, choose **Go live**, provide the server URL and stream key separately, then check the destination and confirm. Prefer RTMPS. Keep the key private.
+## Inside Nava
 
-## What's in 0.7
+The native Windows client is written in Rust. Nava Engine 3.1 combines Rust frame pacing and motion analysis with a C graphics bridge and a modified build of libobs 33.0.3. The distribution includes capture modules, FFmpeg and codecs.
 
-- Record and stream together with a shared encoder when both outputs use the same settings. Independent recording quality can require a second encoder.
-- Encode H.264 with NVIDIA NVENC or x264. Preview refresh is capped at 60 fps independently of output frame rate.
-- Recover from some Game Capture stalls by switching to the matching game window. In-window overlays may become visible. Check the preview after a switch.
-- Use the interface in English, Persian, Arabic, German, French, Spanish, Russian or Simplified Chinese.
+| Directory | Contents |
+| --- | --- |
+| [src](src) | Desktop interface, scene management, audio, recording and streaming |
+| [engine](engine) | Rust timing and motion code, graphics bridge, libobs patch and build tools |
+| [verification](verification) | Synthetic game, test scripts and benchmark data |
+| [licenses](licenses) | Upstream attribution and source manifest |
 
-## Test coverage
+## Testing and feedback
 
-A 30-minute local recording and RTMP test used a static internal scene at 1080p30. Separate short synthetic game tests covered moving content. These checks do not establish compatibility with every commercial game, GPU or public streaming service. See [the validation report](REPORT.md) for hardware details, frame timing and limitations.
+The 30-minute test recorded and streamed a static 1080p30 scene to a local RTMP receiver. Shorter tests used a moving synthetic game. Results vary by hardware and workload. Public streaming services and wider game compatibility still need testing.
 
-Please [report reproducible issues](https://github.com/No-SkillDev/Nava-Studio/issues) with the Windows build, GPU, driver, selected source, output settings and steps to reproduce. Remove stream keys and personal information.
+[Open an issue](https://github.com/No-SkillDev/Nava-Studio/issues) with your Windows version, GPU, driver, capture source, output settings and steps to reproduce. Remove personal details and stream keys first.
 
-## راهنمای نصب فارسی
+## License and credits
 
-برای نصب، فایل **Nava-0.7-Setup.exe** را بگیرید. برنامه را از منوی Start با نام **Nava Studio 0.7** باز کنید. میان‌بر قدیمی ممکن است نسخهٔ قبلی را اجرا کند. برای استفادهٔ بدون نصب، تمام فایل‌های **Nava-0.7.zip** را در یک پوشهٔ تازه استخراج و **Nava.exe** را اجرا کنید.
+Nava Studio is an independent project built on [OBS Studio](https://github.com/obsproject/obs-studio). It is not affiliated with the OBS Project. The Windows capture plugin can update shared capture components in `%ProgramData%\obs-studio-hook`.
 
-این نسخه آزمایشی و بدون امضای دیجیتال است. قبل از پخش زنده یک ضبط کوتاه بگیرید و تصویر و صدا را بررسی کنید. صدای سیستم به‌طور پیش‌فرض فعال و میکروفن خاموش است. کلید پخش را در گزارش خطا قرار ندهید.
+Nava Studio and the modified libobs are available under [GPL-2.0-or-later](LICENSE). Third-party components retain their respective licenses. The complete source package and third-party notices are included in the release assets.
 
-## Attribution
-
-Nava Studio is an independent project and is not affiliated with the OBS Project. The application and modified libobs are distributed under GPL-2.0-or-later. See [LICENSE](LICENSE) and the third-party notices in the distribution. The bundled Windows capture plugin can update shared capture components under `%ProgramData%\obs-studio-hook`.
