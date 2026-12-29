@@ -1,0 +1,6 @@
+# Count the native client, engine, test tools and packaging scripts by their actual languages.
+*.rs  linguist-language=Rust linguist-detectable=true
+*.c   linguist-language=C linguist-detectable=true
+*.py  linguist-language=Python linguist-detectable=true
+*.ps1 linguist-language=PowerShell linguist-detectable=true
+*.iss linguist-detectable=true
