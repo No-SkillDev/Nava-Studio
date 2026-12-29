@@ -1,0 +1,191 @@
+--- a/libobs/util/c99defs.h
++++ b/libobs/util/c99defs.h
+@@ -1,3 +1,4 @@
++/* Modified by the Nava Engine project on 2026-12-28. See engine/build.py. */
+ /*
+  * Copyright (c) 2023 Lain Bailey <lain@obsproject.com>
+  *
+@@ -48,7 +49,7 @@
+ #ifdef _MSC_VER
+ #define EXPORT __declspec(dllexport)
+ #else
+-#define EXPORT __attribute__((visibility("default")))
++#define EXPORT __declspec(dllexport)
+ #endif
+ 
+ #ifdef _MSC_VER
+--- a/libobs/audio-monitoring/win32/wasapi-enum-devices.c
++++ b/libobs/audio-monitoring/win32/wasapi-enum-devices.c
+@@ -1,3 +1,4 @@
++/* Modified by the Nava Engine project on 2026-12-28. See engine/build.py. */
+ #include "../../obs-internal.h"
+ 
+ #include "wasapi-output.h"
+@@ -10,7 +11,7 @@
+ #undef DEFINE_PROPERTYKEY
+ #endif
+ #define DEFINE_PROPERTYKEY(id, a, b, c, d, e, f, g, h, i, j, k, l) \
+-	const PROPERTYKEY id = {{a,                                \
++	__declspec(selectany) const PROPERTYKEY id = {{a,                                \
+ 				 b,                                \
+ 				 c,                                \
+ 				 {                                 \
+--- a/libobs/graphics/graphics-ffmpeg.c
++++ b/libobs/graphics/graphics-ffmpeg.c
+@@ -1,3 +1,4 @@
++/* Modified by the Nava Engine project on 2026-12-28. See engine/build.py. */
+ #include "graphics.h"
+ 
+ #include "half.h"
+@@ -13,7 +14,7 @@
+ 
+ #ifdef _WIN32
+ #include <wincodec.h>
+-#pragma comment(lib, "windowscodecs.lib")
++/* windowscodecs linked by Nava build */
+ #endif
+ 
+ struct ffmpeg_image {
+--- a/libobs/obs-video.c
++++ b/libobs/obs-video.c
+@@ -1,3 +1,4 @@
++/* Modified by the Nava Engine project on 2026-12-28. See engine/build.py. */
+ /******************************************************************************
+     Copyright (C) 2023 by Lain Bailey <lain@obsproject.com>
+ 
+@@ -29,7 +30,13 @@
+ #include <windows.h>
+ #endif
+ 
+-static uint64_t tick_sources(uint64_t cur_time, uint64_t last_time)
++// Nava Engine modification. Graphics-thread-owned high resolution timer.
++extern uint32_t frame_count(uint64_t, uint64_t, uint64_t);
++extern HANDLE nava_timer_open(void);
++extern void nava_timer_close(HANDLE);
++extern bool nava_timer_wait(HANDLE, uint64_t, uint64_t);
++static THREAD_LOCAL HANDLE nava_timer;
++static uint64_t tick_sources(uint64_t cur_time, uint64_t last_time) /* Nava */
+ {
+ 	struct obs_core_data *data = &obs->data;
+ 	struct obs_source *source;
+@@ -90,6 +97,9 @@
+ 
+ /* in obs-display.c */
+ extern void render_display(struct obs_display *display);
++
++extern bool nava_preview_due(uint64_t);
++extern uint8_t nava_render_plan(bool eligible, bool valid);
+ 
+ static inline void render_displays(void)
+ {
+@@ -547,6 +557,20 @@
+ 	gs_enable_depth_test(false);
+ 	gs_set_cull_mode(GS_NEITHER);
+ 
++	/* Only a single, fully static built-in canvas may reuse its NV12 output.
++	 * In this path keep the converted texture by taking the upstream copy
++	 * branch instead of swapping it into the encoder's rotating pool. */
++	const uint8_t plan = nava_render_plan(
++		gpu_active && !raw_active && video->gpu_conversion &&
++			video->ovi.output_format == VIDEO_FORMAT_NV12 &&
++			obs->video.mixes.num == 1 && video->convert_textures_encode[0] &&
++			video->convert_textures_encode[1],
++		video->texture_rendered && video->texture_converted);
++	if (plan == 2) {
++		output_gpu_encoders(video, true);
++		goto complete;
++	}
++
+ 	render_main_texture(video);
+ 
+ 	if (raw_active || gpu_active) {
+@@ -568,7 +592,7 @@
+ 		}
+ 
+ 		if (gpu_active) {
+-			output_gpu_encoders(video, raw_active);
++			output_gpu_encoders(video, raw_active || plan == 1);
+ 		}
+ 
+ 		if (raw_active) {
+@@ -577,6 +601,7 @@
+ 		}
+ 	}
+ 
++complete:
+ 	gs_set_render_target(NULL, NULL);
+ 	gs_enable_blending(true);
+ 
+@@ -812,17 +837,10 @@
+ 	uint64_t t = cur_time + interval_ns;
+ 	int count;
+ 
+-	if (os_sleepto_ns(t)) {
+-		*p_time = t;
+-		count = 1;
+-	} else {
+-		const uint64_t udiff = os_gettime_ns() - cur_time;
+-		int64_t diff;
+-		memcpy(&diff, &udiff, sizeof(diff));
+-		const uint64_t clamped_diff = (diff > (int64_t)interval_ns) ? (uint64_t)diff : interval_ns;
+-		count = (int)(clamped_diff / interval_ns);
+-		*p_time = cur_time + interval_ns * count;
+-	}
++	(void)nava_timer_wait(nava_timer, t, os_gettime_ns());
++    os_sleepto_ns(t);
++    count = (int)frame_count(cur_time, os_gettime_ns(), interval_ns);
++    *p_time = cur_time + interval_ns * (uint64_t)count;
+ 
+ 	video->total_frames += count;
+ 	video->lagged_frames += count - 1;
+@@ -1126,7 +1144,8 @@
+ 	profile_end(output_frame_name);
+ 
+ 	profile_start(render_displays_name);
+-	render_displays();
++	if (nava_preview_due(context->interval))
++		render_displays();
+ 	profile_end(render_displays_name);
+ 	source_profiler_render_end();
+ 
+@@ -1165,7 +1184,8 @@
+ 	init_winrt_state(&winrt);
+ #endif // #ifdef _WIN32
+ 
+-	is_graphics_thread = true;
++	is_graphics_thread = true; /* Nava */
++	nava_timer = getenv("NAVA_LEGACY_WAIT") ? NULL : nava_timer_open();
+ 
+ 	const uint64_t interval = obs->video.video_frame_interval_ns;
+ 
+@@ -1195,7 +1215,9 @@
+ 		;
+ 
+ #ifdef _WIN32
+-	uninit_winrt_state(&winrt);
++	nava_timer_close(nava_timer);
++	nava_timer = NULL;
++	uninit_winrt_state(&winrt); /* Nava */
+ #endif
+ 
+ 	UNUSED_PARAMETER(param);
+--- a/libobs/obs-scene.c
++++ b/libobs/obs-scene.c
+@@ -1,3 +1,4 @@
++/* Modified by the Nava Engine project on 2026-12-28. See engine/build.py. */
+ /******************************************************************************
+     Copyright (C) 2023 by Lain Bailey <lain@obsproject.com>
+                           Philippe Groarke <philippe.groarke@gmail.com>
+@@ -1787,8 +1788,10 @@
+ 
+ static inline obs_scene_t *create_private_id(const char *id, const char *name)
+ {
+-	struct obs_source *source = obs_source_create_private(id, name, NULL);
+-	return source->context.data;
++	/* Nava Engine: associate private scenes with the main canvas at creation. */
++	struct obs_source *source = obs_source_create_set_last_ver(obs->data.main_canvas, id, name, NULL,
++								  NULL, NULL, LIBOBS_API_VER, true);
++	return source ? source->context.data : NULL;
+ }
+ 
+ obs_scene_t *obs_scene_create(const char *name)
